@@ -12,7 +12,7 @@ export default function RewardsPage() {
       <div className="rounded-2xl border border-line bg-surface p-8 text-center">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-500/15 text-3xl" aria-hidden="true">🎁</span>
         <h2 className="mt-4 text-xl font-bold">Rewards are coming soon</h2>
-        <p className="mt-2 text-muted">Lorem ipsum dolor sit amet, consectetur adipiscing elit. We are working on something special for you.</p>
+        <p className="mt-2 text-muted">We are working on something special for you.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

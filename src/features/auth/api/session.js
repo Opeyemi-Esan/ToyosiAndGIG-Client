@@ -11,6 +11,8 @@ export const toSession = (d) =>
           fullName: `${d.firstName ?? ''} ${d.lastName ?? ''}`.trim(),
           phoneNumber: d.phoneNumber,
           profilePictureUrl: d.profilePictureUrl,
+          accountType: d.accountType ?? 'Customer', // 'Customer' | 'Employee'
+          roles: Array.isArray(d.roles) ? d.roles : [], // e.g. ['Owner']
         },
       }
     : null

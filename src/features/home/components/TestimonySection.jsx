@@ -38,8 +38,8 @@ export default function TestimonySection() {
     <section className="py-16 sm:py-20">
       <div className="container-x">
         <SectionHeading animate eyebrow="Testimonies" title="Kind words from our clients" />
-        {usingSamples && <p className="-mt-6 mb-8 text-center text-xs text-muted">Development preview: sample content, hidden in production.</p>}
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {/* {usingSamples && <p className="-mt-6 mb-8 text-center text-xs text-muted"></p>} */}
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 mt-8">
           {items.map((t, i) => (
             <Reveal key={t.id} from={['left', 'up', 'right'][i % 3]} delay={(i % 3) * 120} className="h-full">
               <figure className="flex h-full flex-col rounded-2xl border border-line bg-surface p-6">
