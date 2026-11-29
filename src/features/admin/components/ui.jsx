@@ -18,7 +18,11 @@ export function StatusPill({ status }) {
   )
 }
 
-export function PaidPill({ paid }) {
+// waived: the Owner created the booking, so no booking fee was asked for
+export function PaidPill({ paid, waived }) {
+  if (waived && !paid) {
+    return <span className="inline-flex items-center rounded-full bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-600 dark:text-sky-400">No fee (Owner)</span>
+  }
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${

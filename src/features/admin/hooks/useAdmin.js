@@ -93,12 +93,16 @@ const ORDER_KEYS = [['orders'], ['order-unread']]
 export const useMarkOrderRead = () => useAdminMutation(api.markOrderRead, ORDER_KEYS)
 export const useRespondToOrder = () => useAdminMutation(api.respondToOrder, ORDER_KEYS)
 
-export const usePayouts = (id, enabled) =>
-  useQuery({ queryKey: ['admin', 'orders', 'payouts', id], queryFn: () => api.getPayouts(id), enabled: Boolean(id) && enabled })
+export const useFinancialReport = (id, enabled) =>
+  useQuery({ queryKey: ['admin', 'orders', 'report', id], queryFn: () => api.getReport(id), enabled: Boolean(id) && enabled })
 
-export const useSetAttendance = () => useAdminMutation(api.setAttendance, [['orders', 'payouts']])
-export const useMarkPaid = () => useAdminMutation(api.markPaid, [['orders', 'payouts']])
-export const useUndoPaid = () => useAdminMutation(api.undoPaid, [['orders', 'payouts']])
+// Everything under 'orders' (the report, the list and the detail all show these numbers)
+const REPORT_KEYS = [['orders']]
+export const useSetAttendance = () => useAdminMutation(api.setAttendance, REPORT_KEYS)
+export const useMarkPaid = () => useAdminMutation(api.markPaid, REPORT_KEYS)
+export const useUndoPaid = () => useAdminMutation(api.undoPaid, REPORT_KEYS)
+export const useSetExpense = () => useAdminMutation(api.setExpense, REPORT_KEYS)
+export const useUndoExpense = () => useAdminMutation(api.undoExpense, REPORT_KEYS)
 
 export const useSaveMedia = (kind) => useMediaMutation(kind, (vars) => api.saveMedia(kind, vars))
 export const useDeleteMedia = (kind) => useMediaMutation(kind, (vars) => api.deleteMedia(kind, vars))

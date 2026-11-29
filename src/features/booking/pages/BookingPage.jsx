@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { hasRole } from '../../auth/utils/roles'
 import { useCreateBooking } from '../hooks/useBooking'
 import Input from '../../../shared/components/Input'
 import Button from '../../../shared/components/Button'
@@ -29,6 +30,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 export default function BookingPage() {
   const { user, isAuthenticated } = useAuth()
+  const isOwner = hasRole(user, 'Owner')
   const createBooking = useCreateBooking()
   const navigate = useNavigate()
 
@@ -102,6 +104,12 @@ export default function BookingPage() {
       const bookingReference = booking?.bookingReference ?? booking?.reference
       if (!bookingReference) throw new Error('Booking was saved but no booking reference was returned.')
 
+      // The Owner pays no booking fee: straight to the bookings list, filtered to this booking
+      if (isOwner) {
+        navigate(`/admin/bookings?q=${encodeURIComponent(bookingReference)}`)
+        return
+      }
+
       // The customer never types the reference: it travels with the navigation
       navigate('/book/payment', {
         state: {
@@ -129,7 +137,8 @@ export default function BookingPage() {
   return (
     <section className="container-x py-12 sm:py-16">
       <SectionHeading
-        eyebrow={step === 'form' ? 'Book us · Step 1 of 3' : 'Book us · Step 2 of 3'}
+        //eyebrow={step === 'form' ? 'Book us · Step 1 of 3' : 'Book us · Step 2 of 3'}
+        eyebrow={`Book us · Step ${step === 'form' ? 1 : 2} of ${isOwner ? 2 : 3}`}
         title={step === 'form' ? 'Tell us about your event' : 'Check your details'}
         subtitle={
           step === 'form'
@@ -184,7 +193,7 @@ export default function BookingPage() {
                 Edit details
               </Button>
               <Button type="button" size="lg" className="sm:flex-1" loading={busy} onClick={onConfirm}>
-                Confirm &amp; continue to payment
+                {isOwner ? 'Confirm & save booking' : 'Confirm & continue to payment'}
               </Button>
             </div>
           </div>

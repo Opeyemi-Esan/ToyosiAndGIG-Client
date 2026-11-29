@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAdminBookings, useDeleteBooking, useRole, useSetBookingStatus } from '../hooks/useAdmin'
 import AIcon from '../components/AIcon'
+import { MoneyInput, toAmount } from '../components/MoneyField'
 import Sheet from '../components/Sheet'
 import { ABtn, EmptyState, ErrorState, PageHeader, PaidPill, Skeleton, StatusPill } from '../components/ui'
-import { fmtDate, fmtDateTime, money, place, timeAgo } from '../utils/adminFormat'
+import { fmtDate, fmtDateTime, moneyExact, place, timeAgo } from '../utils/adminFormat'
 
 const STATUSES = ['', 'Pending', 'Approved', 'Rejected', 'Completed']
 const PAGE_SIZE = 10
@@ -37,12 +38,14 @@ function Field({ label, children }) {
 }
 
 // Details plus the actions this person is allowed to take
+// Details plus the actions this person is allowed to take
 function BookingSheet({ booking, onClose }) {
-  const { isEditor, isOwner } = useRole()
+  const { isOwner } = useRole()
   const setStatus = useSetBookingStatus()
   const remove = useDeleteBooking()
-  const [mode, setMode] = useState(null) // null | 'reject' | 'approve-unpaid' | 'delete'
+  const [mode, setMode] = useState(null) // null | 'reject' | 'approve' | 'complete' | 'delete'
   const [reason, setReason] = useState('')
+  const [amount, setAmount] = useState('') // Final Booking Amount (approve) or Total Made on Stage (complete)
   const [password, setPassword] = useState('')
 
   const busy = setStatus.isPending || remove.isPending
@@ -52,8 +55,10 @@ function BookingSheet({ booking, onClose }) {
   const change = (status, extra = {}) =>
     setStatus.mutate({ bookingNumber: booking.bookingReference, status, ...extra }, { onSuccess: onClose })
 
-  const approve = () => (booking.isPaid ? change('Approved') : setMode('approve-unpaid'))
+  const typed = toAmount(amount)
+  const feeUnsettled = !booking.isPaid && !booking.isFeeWaived
 
+  // Approving and completing carry the money figures, so only the Owner can do them
   let footer = null
   if (isOwner) {
     if (mode === 'reject') {
@@ -81,18 +86,46 @@ function BookingSheet({ booking, onClose }) {
           </div>
         </div>
       )
-    } else if (mode === 'approve-unpaid') {
+    } else if (mode === 'approve') {
       footer = (
         <div className="space-y-3">
-          <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-            The booking fee has not been paid yet. Approving will email the customer and your whole team. Approve anyway?
-          </p>
+          {feeUnsettled && (
+            <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+              The booking fee has not been paid yet. Approving will email the customer and your whole team.
+            </p>
+          )}
+          <label htmlFor="final-amount" className="block text-sm font-medium">
+            Final Booking Amount <span className="text-red-500">*</span>
+          </label>
+          <div className="flex">
+            <MoneyInput id="final-amount" label="Final Booking Amount" value={amount} onChange={setAmount} placeholder="The amount agreed with the customer" autoFocus />
+          </div>
           <div className="flex gap-2">
             <ABtn className="flex-1" onClick={() => setMode(null)} disabled={busy}>
               Cancel
             </ABtn>
-            <ABtn tone="success" className="flex-1" loading={setStatus.isPending} onClick={() => change('Approved')}>
-              Approve anyway
+            <ABtn tone="success" icon="check" className="flex-1" loading={setStatus.isPending} disabled={!(typed > 0)} onClick={() => change('Approved', { finalBookingAmount: typed })}>
+              Approve booking
+            </ABtn>
+          </div>
+        </div>
+      )
+    } else if (mode === 'complete') {
+      footer = (
+        <div className="space-y-3">
+          <label htmlFor="stage-total" className="block text-sm font-medium">
+            Total Made on Stage <span className="text-red-500">*</span>
+          </label>
+          <div className="flex">
+            <MoneyInput id="stage-total" label="Total Made on Stage" value={amount} onChange={setAmount} placeholder="Everything made on stage" autoFocus />
+          </div>
+          <p className="text-xs text-muted">Enter 0 if nothing was made on stage.</p>
+          <div className="flex gap-2">
+            <ABtn className="flex-1" onClick={() => setMode(null)} disabled={busy}>
+              Cancel
+            </ABtn>
+            <ABtn tone="primary" icon="check" className="flex-1" loading={setStatus.isPending} disabled={!Number.isFinite(typed)} onClick={() => change('Completed', { totalMadeOnStage: typed })}>
+              Mark completed
             </ABtn>
           </div>
         </div>
@@ -130,9 +163,17 @@ function BookingSheet({ booking, onClose }) {
     } else {
       footer = (
         <div className="flex flex-wrap gap-2">
-          {isEditor && booking.status === 'Pending' && (
+          {booking.status === 'Pending' && (
             <>
-              <ABtn tone="success" icon="check" className="flex-1" loading={setStatus.isPending} onClick={approve}>
+              <ABtn
+                tone="success"
+                icon="check"
+                className="flex-1"
+                onClick={() => {
+                  setAmount('')
+                  setMode('approve')
+                }}
+              >
                 Approve
               </ABtn>
               <ABtn tone="dangerOutline" icon="x" className="flex-1" onClick={() => setMode('reject')}>
@@ -140,16 +181,22 @@ function BookingSheet({ booking, onClose }) {
               </ABtn>
             </>
           )}
-          {isEditor && booking.status === 'Approved' && (
-            <ABtn tone="primary" icon="check" className="flex-1" loading={setStatus.isPending} onClick={() => change('Completed')}>
+          {booking.status === 'Approved' && (
+            <ABtn
+              tone="primary"
+              icon="check"
+              className="flex-1"
+              onClick={() => {
+                setAmount('')
+                setMode('complete')
+              }}
+            >
               Mark completed
             </ABtn>
           )}
-          {isOwner && (
-            <ABtn tone="dangerOutline" icon="trash" onClick={() => setMode('delete')}>
-              Delete
-            </ABtn>
-          )}
+          <ABtn tone="dangerOutline" icon="trash" onClick={() => setMode('delete')}>
+            Delete
+          </ABtn>
         </div>
       )
     }
@@ -159,7 +206,7 @@ function BookingSheet({ booking, onClose }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={booking.status} />
-        <PaidPill paid={booking.isPaid} />
+        <PaidPill paid={booking.isPaid} waived={booking.isFeeWaived} />
       </div>
 
       {booking.status === 'Rejected' && booking.rejectionReason && (
@@ -209,8 +256,12 @@ function BookingSheet({ booking, onClose }) {
 
       <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted">Payment and record</h3>
       <dl className="divide-y divide-line">
-        <Field label="Booking fee">{booking.isPaid ? money(booking.bookingAmount) : 'Unpaid'}</Field>
-        {booking.paidAt && <Field label="Paid on">{fmtDateTime(booking.paidAt)}</Field>}
+        <Field label="Booking fee">
+          {booking.bookingFee != null ? moneyExact(booking.bookingFee) : booking.isFeeWaived ? 'Waived (Owner booking)' : booking.isPaid ? 'Paid' : 'Unpaid'}
+        </Field>
+        {booking.paidAt && <Field label="Fee paid on">{fmtDateTime(booking.paidAt)}</Field>}
+        <Field label="Final Booking Amount">{booking.bookingAmount != null ? moneyExact(booking.bookingAmount) : 'Set when approved'}</Field>
+        <Field label="Total Made on Stage">{booking.totalMadeOnStage != null ? moneyExact(booking.totalMadeOnStage) : 'Set when completed'}</Field>
         <Field label="Reference">
           <span className="font-mono text-xs">{booking.bookingReference}</span>
         </Field>
@@ -219,7 +270,7 @@ function BookingSheet({ booking, onClose }) {
 
       {/* The footer lives in the sheet's footer slot through this portal-free pattern: render it last */}
       <div className="sticky -bottom-5 -mx-5 mt-6 border-t border-line bg-[color:var(--surface)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {footer ?? <p className="text-center text-xs text-muted">You have view-only access.</p>}
+        {footer ?? <p className="text-center text-xs text-muted">Only the Owner can approve, reject, complete or delete bookings.</p>}
       </div>
     </>
   )
@@ -375,7 +426,8 @@ export default function AdminBookingsPage() {
                       </td>
                       <td className="hidden px-3 py-3.5 text-muted xl:table-cell">{place(b)}</td>
                       <td className="px-3 py-3.5">
-                        <PaidPill paid={b.isPaid} />
+                        {/* <PaidPill paid={b.isPaid} /> */}
+                        <PaidPill paid={b.isPaid} waived={b.isFeeWaived} />
                       </td>
                       <td className="px-3 py-3.5">
                         <StatusPill status={b.status} />
@@ -401,7 +453,8 @@ export default function AdminBookingsPage() {
                     </span>
                     <span className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
                       <span className="truncate">{place(b)}</span>
-                      <PaidPill paid={b.isPaid} />
+                      {/* <PaidPill paid={b.isPaid} /> */}
+                      <PaidPill paid={b.isPaid} waived={b.isFeeWaived} />
                     </span>
                   </button>
                 </li>

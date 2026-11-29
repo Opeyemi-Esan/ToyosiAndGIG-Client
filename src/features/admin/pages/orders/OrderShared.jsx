@@ -1,5 +1,5 @@
 import AIcon from '../../components/AIcon'
-import { daysUntil } from '../../utils/adminFormat'
+import { daysUntil, moneyExact } from '../../utils/adminFormat'
 
 // One look for every availability state, so a glance tells you who is in and who is out
 export const AVAIL = {
@@ -14,6 +14,18 @@ export function AvailPill({ value, unread }) {
     <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${a.color}22`, color: a.color }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: a.color }} />
       {a.label}
+    </span>
+  )
+}
+
+// For a finished event: did I get paid? Only shown to staff who said they would be there.
+export function MyPayPill({ my }) {
+  const cls = my.isPaid
+    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>
+      {my.isPaid ? `Paid ${moneyExact(my.amountPaid)}` : 'Not paid yet'}
     </span>
   )
 }

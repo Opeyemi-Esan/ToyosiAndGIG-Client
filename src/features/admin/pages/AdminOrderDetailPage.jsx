@@ -5,8 +5,9 @@ import { ErrorState, PageHeader, Skeleton, StatusPill } from '../components/ui'
 import { useMarkOrderRead, useOrder, useRole } from '../hooks/useAdmin'
 import { fmtDate } from '../utils/adminFormat'
 import AvailabilityCard from './orders/AvailabilityCard'
+import FinancialReport from './orders/FinancialReport'
+import MyPayment from './orders/MyPayment'
 import { CountsBar, When } from './orders/OrderShared'
-import PayoutPanel from './orders/PayoutPanel'
 import Roster from './orders/Roster'
 
 const Row = ({ icon, label, children }) => (
@@ -83,7 +84,10 @@ export default function AdminOrderDetailPage() {
           </div>
         </section>
 
-        <AvailabilityCard key={o.my?.availability} order={o} />
+        <div className="space-y-4">
+          <AvailabilityCard key={o.my?.availability} order={o} />
+          <MyPayment order={o} />
+        </div>
       </div>
 
       <div className="mt-6">
@@ -92,7 +96,7 @@ export default function AdminOrderDetailPage() {
 
       {isEditor && (
         <div className="mt-8">
-          <PayoutPanel orderId={o.id} open={o.bookingStatus === 'Completed'} />
+          <FinancialReport orderId={o.id} open={o.bookingStatus === 'Completed'} />
         </div>
       )}
     </>

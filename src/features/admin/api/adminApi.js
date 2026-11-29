@@ -72,8 +72,15 @@ export const markMessageRead = async (id) => {
 }
 
 // status: 'Approved' | 'Rejected' | 'Completed'
-export const setBookingStatus = async ({ bookingNumber, status, reasonForRejection }) => {
-  await apiClient.put(P.setStatus, { bookingNumber, status, reasonForRejection: reasonForRejection || null })
+// Approving needs finalBookingAmount and completing needs totalMadeOnStage (Owner only)
+export const setBookingStatus = async ({ bookingNumber, status, reasonForRejection, finalBookingAmount, totalMadeOnStage }) => {
+  await apiClient.put(P.setStatus, {
+    bookingNumber,
+    status,
+    reasonForRejection: reasonForRejection || null,
+    finalBookingAmount: finalBookingAmount ?? null,
+    totalMadeOnStage: totalMadeOnStage ?? null,
+  })
 }
 
 export const deleteBooking = async ({ bookingNumber, password }) => {
@@ -184,8 +191,8 @@ export const respondToOrder = async ({ id, available, reason }) => {
   await apiClient.put(`${orderUrl(id)}/respond`, { available, reason: available ? null : reason })
 }
 
-// Managers and Owners only
-export const getPayouts = async (id) => unwrap(await apiClient.get(`${orderUrl(id)}/payouts`, silent))
+// Managers and Owners only: the Financial Report (funds, disbursements and the staff list)
+export const getReport = async (id) => unwrap(await apiClient.get(`${orderUrl(id)}/report`, silent))
 export const setAttendance = async ({ recipientId, attendance }) => {
   await apiClient.put(`${payoutUrl(recipientId)}/attendance`, { attendance })
 }
@@ -194,4 +201,12 @@ export const markPaid = async ({ recipientId, amount }) => {
 }
 export const undoPaid = async ({ recipientId }) => {
   await apiClient.delete(`${payoutUrl(recipientId)}/payment`)
+}
+
+// category: 'Sound' | 'Logistics' | 'Contractors'. Recording is Manager and Owner, undoing is Owner only.
+export const setExpense = async ({ orderId, category, amount }) => {
+  await apiClient.put(`${orderUrl(orderId)}/expenses/${encodeURIComponent(category)}`, { amount })
+}
+export const undoExpense = async ({ orderId, category }) => {
+  await apiClient.delete(`${orderUrl(orderId)}/expenses/${encodeURIComponent(category)}`)
 }

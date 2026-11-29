@@ -3,7 +3,8 @@ import AIcon from '../components/AIcon'
 import { EmptyState, ErrorState, PageHeader, Skeleton, StatusPill } from '../components/ui'
 import { useOrders } from '../hooks/useAdmin'
 import { fmtDate } from '../utils/adminFormat'
-import { AvailPill, CountsBar, When } from './orders/OrderShared'
+//import { AvailPill, CountsBar, When } from './orders/OrderShared'
+import { AvailPill, CountsBar, MyPayPill, When } from './orders/OrderShared'
 
 const SCOPES = [
   ['upcoming', 'Upcoming'],
@@ -25,6 +26,7 @@ function OrderCard({ o, i }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             {o.my ? <AvailPill value={o.my.availability} unread={unread} /> : <StatusPill status={o.bookingStatus} />}
+            {o.bookingStatus === 'Completed' && o.my?.availability === 'Available' && <MyPayPill my={o.my} />}
           </div>
         </div>
 
