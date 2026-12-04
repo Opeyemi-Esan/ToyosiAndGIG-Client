@@ -53,7 +53,7 @@ function fallbackMessage(status) {
 }
 
 const apiClient = axios.create({
-  baseURL: baseURL || 'https://localhost:7060',
+  baseURL: baseURL || 'https://otanx11-001-site1.dtempurl.com',
   timeout: 20000,
   headers: { Accept: 'application/json' },
   withCredentials: USE_COOKIE_SESSION,
