@@ -2,9 +2,11 @@ import ErrorBoundary from '../../shared/components/ErrorBoundary'
 import BusyOverlay from '../../shared/components/BusyOverlay'
 import QueryProvider from './QueryProvider'
 import { useSessionBootstrap } from '../../features/auth/hooks/useAuth'
+import { useSessionKeeper } from '../../features/auth/hooks/useSessionKeeper'
 
 function SessionBootstrap() {
   useSessionBootstrap()
+  useSessionKeeper()
   return null
 }
 

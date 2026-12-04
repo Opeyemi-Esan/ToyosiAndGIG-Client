@@ -11,7 +11,7 @@ const GROUPS = [
 function Person({ p, group }) {
   return (
     <li className="flex items-start gap-3 py-3">
-      <UserAvatar name={p.name} className="h-9 w-9 text-xs" />
+      <UserAvatar name={p.name} src={p.profilePictureUrl} className="h-9 w-9 text-xs" />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
           <span className="truncate">{p.name}</span>

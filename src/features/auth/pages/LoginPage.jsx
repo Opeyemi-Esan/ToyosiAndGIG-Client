@@ -12,8 +12,10 @@ export default function LoginPage() {
   const location = useLocation()
   //const redirectTo = safeRedirect(location.state?.from)
   const redirectTo = location.state?.from ? safeRedirect(location.state.from) : '/dashboard'
+  // Set after a password reset: the backend's message, and the email they used
+  const notice = location.state?.notice
 
-  const [values, setValues] = useState({ email: '', password: '' })
+  const [values, setValues] = useState({ email: location.state?.email ?? '', password: '' })
 
   if (isAuthenticated) return <Navigate to={redirectTo} replace />
 
@@ -29,9 +31,20 @@ export default function LoginPage() {
       <h1 className="text-2xl font-bold">Welcome back</h1>
       <p className="mt-1 text-sm text-muted">Sign in to see your bookings and manage your profile.</p>
 
+      {notice && (
+        <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">
+          {notice}
+        </p>
+      )}
+
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
         <Input label="Email" type="email" autoComplete="email" maxLength={254} value={values.email} onChange={set('email')} />
         <Input label="Password" type="password" autoComplete="current-password" maxLength={128} value={values.password} onChange={set('password')} />
+        <div className="text-right">
+          <Link to="/forgot-password" state={{ email: values.email }} className="text-sm font-semibold text-accent hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <FormError message={login.error?.message} />
         {/confirm/i.test(login.error?.message ?? '') && (
           <p className="text-center text-sm">
@@ -40,7 +53,7 @@ export default function LoginPage() {
             </Link>
           </p>
         )}
-        <Button type="submit" className="w-full" loading={login.isPending}>
+        <Button type="submit" className="w-full cursor-pointer" loading={login.isPending}>
           Sign in
         </Button>
       </form>

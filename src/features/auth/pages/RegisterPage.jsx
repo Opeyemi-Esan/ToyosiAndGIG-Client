@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth'
 import FormError from '../../../shared/components/FormError'
 import Input from '../../../shared/components/Input'
 import Button from '../../../shared/components/Button'
+import PasswordChecklist from '../../../shared/components/PasswordChecklist'
+import { meetsPasswordPolicy } from '../../../shared/utils/passwordPolicy'
 
 export default function RegisterPage() {
   const { isAuthenticated, register } = useAuth()
@@ -17,6 +19,10 @@ export default function RegisterPage() {
 
   function onSubmit(e) {
     e.preventDefault()
+    if (!meetsPasswordPolicy(values.password)) {
+      setErrors({ password: 'Your password does not meet all the rules yet' })
+      return
+    }
     if (values.confirmPassword !== values.password) {
       setErrors({ confirmPassword: 'Passwords do not match' })
       return
@@ -40,7 +46,19 @@ export default function RegisterPage() {
         </div>
         <Input label="Email" type="email" autoComplete="email" maxLength={254} value={values.email} onChange={set('email')} />
         <Input label="Phone number" type="tel" inputMode="numeric" autoComplete="tel" maxLength={11} value={values.phoneNumber} onChange={set('phoneNumber')} />
-        <Input label="Password" type="password" autoComplete="new-password" maxLength={128} value={values.password} onChange={set('password')} hint="At least 8 characters" />
+        <Input
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          maxLength={128}
+          value={values.password}
+          onChange={(e) => {
+            set('password')(e)
+            setErrors((p) => ({ ...p, password: '' }))
+          }}
+          error={errors.password}
+        />
+        <PasswordChecklist password={values.password} />
         <Input label="Confirm password" type="password" autoComplete="new-password" maxLength={128} value={values.confirmPassword} onChange={set('confirmPassword')} error={errors.confirmPassword} />
         <FormError message={register.error?.message} />
         <Button type="submit" className="w-full" loading={register.isPending}>Create account</Button>

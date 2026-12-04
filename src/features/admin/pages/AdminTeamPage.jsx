@@ -47,6 +47,8 @@ function EmployeeSheet({ userId, onClose }) {
   const update = useUpdateEmployee()
   const suspend = useSetSuspended()
   const remove = useDeleteEmployee()
+  const roles = useRoles(isOwner)
+  const roleOptions = (roles.data ?? ['Member', 'Manager']).filter((r) => r === 'Member' || r === 'Manager')
 
   const [mode, setMode] = useState(null) // null | 'edit' | 'delete'
   const [form, setForm] = useState({})
@@ -63,9 +65,21 @@ function EmployeeSheet({ userId, onClose }) {
   }
   const error = update.error?.message || suspend.error?.message || remove.error?.message
 
+   // Only the Owner changes roles, never their own and never another Owner's
+  const canChangeRole = isOwner && !isMe && e.role !== 'Owner'
+
   function startEdit() {
-    setForm({ firstName: e.firstName, lastName: e.lastName, phoneNumber: e.phoneNumber, position: e.position, department: e.department })
+    setForm({
+      firstName: e.firstName,
+      lastName: e.lastName,
+      phoneNumber: e.phoneNumber,
+      position: e.position,
+      department: e.department,
+      role: e.role,
+      currentPassword: '',
+    })
     setErrors({})
+    update.reset()
     setMode('edit')
   }
 
@@ -79,9 +93,15 @@ function EmployeeSheet({ userId, onClose }) {
     ].forEach(([k, label]) => {
       if (!String(form[k] ?? '').trim()) found[k] = `${label} is required`
     })
+    // setErrors(found)
+    // if (Object.keys(found).length) return
+    // update.mutate({ email: e.email, ...form }, { onSuccess: () => setMode(null) })
+    if (!form.currentPassword) found.currentPassword = 'Enter your password to confirm'
     setErrors(found)
     if (Object.keys(found).length) return
-    update.mutate({ email: e.email, ...form }, { onSuccess: () => setMode(null) })
+    // The role is only sent when it really changed
+    const role = canChangeRole && form.role !== e.role ? form.role : undefined
+    update.mutate({ email: e.email, ...form, role }, { onSuccess: () => setMode(null) })
   }
 
   if (mode === 'edit') {
@@ -96,6 +116,38 @@ function EmployeeSheet({ userId, onClose }) {
           <Input label="Position" value={form.position ?? ''} onChange={set('position')} />
           <Input label="Department" value={form.department ?? ''} onChange={set('department')} />
         </div>
+                {canChangeRole && (
+          <div>
+            <label htmlFor="edit-role" className="mb-1 block text-sm font-medium">
+              Role
+            </label>
+            <select
+              id="edit-role"
+              value={form.role ?? ''}
+              onChange={set('role')}
+              className="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2.5 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            >
+              {roleOptions.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            {form.role !== e.role && (
+              <p className="mt-1 text-sm text-muted">{e.firstName} will have to sign in again for the new role to apply.</p>
+            )}
+          </div>
+        )}
+        <Input
+          required
+          label="Your password"
+          type="password"
+          autoComplete="current-password"
+          hint="Enter your own password to confirm this change."
+          value={form.currentPassword ?? ''}
+          error={errors.currentPassword}
+          onChange={set('currentPassword')}
+        />
         <FormError message={update.error?.message} />
         <div className="flex gap-2">
           <ABtn className="flex-1" onClick={() => setMode(null)} disabled={update.isPending}>
@@ -232,7 +284,6 @@ const REQUIRED = {
   residentialAddress: 'Residential address',
   bankName: 'Bank name',
   accountNumber: 'Account number',
-  password: 'Password',
   role: 'Role',
   duty: 'Duty',
   department: 'Department',
@@ -248,7 +299,6 @@ const emptyForm = () => ({
   residentialAddress: '',
   bankName: '',
   accountNumber: '',
-  password: '',
   role: '',
   duty: '',
   department: '',
@@ -259,7 +309,6 @@ function CreateForm({ create, onDone }) {
   const roles = useRoles(true)
   const [form, setForm] = useState(emptyForm)
   const [errors, setErrors] = useState({})
-  const [showPass, setShowPass] = useState(false)
 
   // Employees are Members or Managers; the API may also list Customer, which makes no sense here
   const roleOptions = (roles.data ?? ['Member', 'Manager']).filter((r) => r === 'Member' || r === 'Manager')
@@ -274,7 +323,6 @@ function CreateForm({ create, onDone }) {
     const found = {}
     for (const [k, label] of Object.entries(REQUIRED)) if (!String(form[k]).trim()) found[k] = `${label} is required`
     if (!found.accountNumber && !/^\d{10}$/.test(form.accountNumber.trim())) found.accountNumber = 'Account number must be 10 digits'
-    if (!found.password && form.password.length < 8) found.password = 'Password must be at least 8 characters'
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) {
@@ -344,7 +392,7 @@ function CreateForm({ create, onDone }) {
         {f('accountNumber', 'Account number', { inputMode: 'numeric', maxLength: 10 })}
       </div>
 
-      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">Sign-in</h3>
+      {/* <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">Sign-in</h3>
       <div className="relative">
         {f('password', 'Temporary password', { type: showPass ? 'text' : 'password', autoComplete: 'new-password', hint: 'At least 8 characters. They get a code by email to confirm their address.' })}
         <button
@@ -354,7 +402,12 @@ function CreateForm({ create, onDone }) {
         >
           {showPass ? 'Hide' : 'Show'}
         </button>
-      </div>
+      </div> */}
+
+      <h3 className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted">Sign-in</h3>
+      <p className="rounded-xl border border-line bg-bg p-3 text-sm text-muted">
+        A temporary password is created automatically and sent to the employee by email and SMS, together with a code to confirm their email address.
+      </p>
 
       <FormError message={create.error?.message} />
     </form>

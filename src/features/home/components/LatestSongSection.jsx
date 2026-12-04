@@ -33,7 +33,7 @@ export default function LatestSongSection() {
     <section className="py-16 sm:py-20">
       <div className="container-x">
         <SectionHeading animate eyebrow="New release" title="Latest song" />
-        <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-line bg-surface p-6 md:grid-cols-2 md:gap-12 md:p-10">
+        <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-line bg-surface p-6 md:grid-cols-2 md:gap-12 md:p-10 shadow-lg">
           <Reveal from="left" className="relative mx-auto aspect-square w-full max-w-md overflow-hidden rounded-2xl bg-ink">
             <img src={song.coverUrl ?? logo} alt="" className={`h-full w-full ${song.coverUrl ? 'object-cover' : 'object-contain p-12'}`} />
             <span className="absolute left-4 top-4 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">New</span>

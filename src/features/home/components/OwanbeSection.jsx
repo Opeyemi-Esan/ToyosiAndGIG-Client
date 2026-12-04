@@ -5,7 +5,7 @@ import SectionHeading from '../../../shared/components/SectionHeading'
 import Reveal from '../../../shared/components/Reveal'
 import Button from '../../../shared/components/Button'
 
-const COLUMNS = 'sm:grid-cols-2 lg:grid-cols-4'
+const COLUMNS = 'sm:grid-cols-2 lg:grid-cols-3'
 
 const isLiveCategory = (v) => String(v.category).toLowerCase() === 'live'
 
@@ -18,7 +18,7 @@ export default function OwanbeSection() {
   const { data, isPending } = useOwanbe({ silent: true })
 
   const liveNow = (data ?? []).filter((v) => isLiveCategory(v) && v.isLive)
-  const highlights = (data ?? []).filter((v) => !isLiveCategory(v)).slice(0, 4)
+  const highlights = (data ?? []).filter((v) => !isLiveCategory(v)).slice(0, 3)
   const videos = [...liveNow, ...highlights]
 
   if (!isPending && videos.length === 0) return null
@@ -28,7 +28,7 @@ export default function OwanbeSection() {
       <div className="container-x">
         <SectionHeading animate eyebrow="Owanbe" title="Celebrations we have lit up" subtitle="See the energy we bring to weddings and parties." />
         {isPending ? (
-          <VideoGridSkeleton count={4} columns={COLUMNS} />
+          <VideoGridSkeleton count={3} columns={COLUMNS} />
         ) : (
           <Reveal>
             <VideoGrid videos={videos} columns={COLUMNS} />

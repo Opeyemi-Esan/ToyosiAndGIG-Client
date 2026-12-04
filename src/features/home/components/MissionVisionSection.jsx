@@ -24,7 +24,7 @@ export default function MissionVisionSection() {
               as="article"
               key={item.title}
               from={i === 0 ? 'left' : 'right'}
-              className="relative overflow-hidden rounded-2xl border border-line bg-surface p-7 sm:p-9"
+              className="relative overflow-hidden rounded-2xl border border-line bg-surface p-7 sm:p-9 shadow-lg"
             >
               <span aria-hidden="true" className="absolute -right-3 -top-6 select-none text-9xl font-black text-brand-500/10">
                 {i + 1}

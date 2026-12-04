@@ -2,6 +2,7 @@
 
 /* Dark mode is driven by a `dark` class on <html> (set by the theme switch) */
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant hover (&:hover);
 
 @theme {
   --color-brand-50: #fbf5e9;
@@ -31,8 +32,8 @@
   --muted: #6b6258;
   --line: rgb(28 24 20 / 0.12);
   --accent: #946a22;
-  --ring-fill: rgba(113, 134, 151, 0.03);
-  --ring-line: rgba(130, 148, 153, 0.08);
+  --ring-fill: rgba(113, 134, 151, 0.04);
+  --ring-line: rgba(130, 148, 153, 0.09);
 }
 
 :root.dark {
@@ -43,7 +44,7 @@
   --muted: #a39a8e;
   --line: rgba(255, 255, 255, 0.12);
   --accent: #d4a24a;
-  --ring-fill: rgba(202, 206, 207, 0.012);
+  --ring-fill: rgba(202, 206, 207, 0.027);
   --ring-line: rgba(195, 197, 199, 0.06);
 }
 

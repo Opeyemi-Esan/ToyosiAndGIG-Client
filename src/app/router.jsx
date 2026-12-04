@@ -49,6 +49,7 @@ export const router = createBrowserRouter([
           { path: 'login', ...page(() => import('../features/auth/pages/LoginPage')) },
           { path: 'register', ...page(() => import('../features/auth/pages/RegisterPage')) },
           { path: 'confirm-email', ...page(() => import('../features/auth/pages/ConfirmEmailPage')) },
+          { path: 'forgot-password', ...page(() => import('../features/auth/pages/ForgotPasswordPage')) },
         ],
       },
       {
@@ -87,6 +88,7 @@ export const router = createBrowserRouter([
                   { path: 'media', ...page(() => import('../features/admin/pages/AdminMediaPage')) },
                   { path: 'messages', ...page(() => import('../features/admin/pages/AdminMessagesPage')) },
                   { path: 'team', ...page(() => import('../features/admin/pages/AdminTeamPage')) },
+                  { path: 'profile', ...page(() => import('../features/admin/pages/AdminProfilePage')) },
                   { path: '*', element: <Navigate to="/admin" replace /> },
                 ],
               },

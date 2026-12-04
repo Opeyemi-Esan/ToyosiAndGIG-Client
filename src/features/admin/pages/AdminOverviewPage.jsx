@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/hooks/useAuth'
-import { useOverview } from '../hooks/useAdmin'
+import { useOverview, useOwnerFinance, useRole } from '../hooks/useAdmin'
 import AIcon from '../components/AIcon'
 import { RevenueChart, Sparkline, StatusDonut } from '../components/Charts'
 import { EmptyState, ErrorState, PageHeader, Skeleton, StatusPill, useCountUp } from '../components/ui'
@@ -52,6 +53,153 @@ const ViewAll = ({ to, children = 'View all' }) => (
   </Link>
 )
 
+// ---- Owner money cards: all time, per week, per month, per year or a date range ----------------------
+const PERIODS = [
+  ['all', 'All time'],
+  ['week', 'Week'],
+  ['month', 'Month'],
+  ['year', 'Year'],
+  ['custom', 'Custom'],
+]
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const day = (iso) => new Date(`${iso}T00:00:00`)
+const shortDate = (d, year = true) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) })
+
+// The first and last day of the chosen week (Monday to Sunday), month or year, `offset` periods from this one
+function periodRange(kind, offset) {
+  const t = new Date()
+  t.setHours(0, 0, 0, 0)
+  if (kind === 'week') {
+    const start = new Date(t)
+    start.setDate(t.getDate() - ((t.getDay() + 6) % 7) + offset * 7)
+    const end = new Date(start)
+    end.setDate(start.getDate() + 6)
+    return { from: ymd(start), to: ymd(end), label: `${shortDate(start, false)} to ${shortDate(end)}` }
+  }
+  if (kind === 'month') {
+    const start = new Date(t.getFullYear(), t.getMonth() + offset, 1)
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 0)
+    return { from: ymd(start), to: ymd(end), label: start.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) }
+  }
+  const y = t.getFullYear() + offset
+  return { from: `${y}-01-01`, to: `${y}-12-31`, label: String(y) }
+}
+
+function PeriodBar({ kind, setKind, offset, setOffset, custom, setCustom, label, customError }) {
+  const stepper = kind === 'week' || kind === 'month' || kind === 'year'
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div role="tablist" aria-label="Period" className="flex max-w-full overflow-x-auto rounded-xl border border-line p-1">
+        {PERIODS.map(([k, name]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={kind === k}
+            onClick={() => {
+              setKind(k)
+              setOffset(0)
+            }}
+            className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium transition ${kind === k ? 'bg-brand-500 text-ink' : 'text-muted hover:text-fg'}`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      {stepper && (
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => setOffset(offset - 1)} aria-label={`Previous ${kind}`} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-line hover:bg-fg/5">
+            <AIcon name="left" className="h-4 w-4" />
+          </button>
+          <span className="min-w-36 text-center text-sm font-semibold" aria-live="polite">
+            {label}
+          </span>
+          <button type="button" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={`Next ${kind}`} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-line hover:bg-fg/5 disabled:cursor-not-allowed disabled:opacity-40">
+            <AIcon name="right" className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {kind === 'custom' && (
+        <div className="grid w-full grid-cols-2 gap-2 text-sm sm:flex sm:w-auto sm:items-center">
+          <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <span className="text-xs text-muted sm:text-sm">From</span>
+            <input type="date" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} className="w-full min-w-0 rounded-lg border border-line bg-transparent px-2 py-1.5" />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <span className="text-xs text-muted sm:text-sm">To</span>
+            <input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className="w-full min-w-0 rounded-lg border border-line bg-transparent px-2 py-1.5" />
+          </label>
+          {customError && <span role="alert" className="col-span-2 text-red-600 dark:text-red-400">{customError}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Owner only. Three totals across the chosen period; a failure here never blocks the rest of the overview.
+function OwnerFinanceRow() {
+  const [kind, setKind] = useState('all')
+  const [offset, setOffset] = useState(0)
+  const [custom, setCustom] = useState({ from: '', to: '' })
+
+  const preset = kind === 'week' || kind === 'month' || kind === 'year' ? periodRange(kind, offset) : null
+  const customReady = kind === 'custom' && custom.from && custom.to && custom.from <= custom.to
+  const customError = kind === 'custom' && custom.from && custom.to && custom.from > custom.to ? 'The start date is after the end date' : ''
+  const range = preset ? { from: preset.from, to: preset.to } : customReady ? { from: custom.from, to: custom.to } : {}
+  // A custom range waits until both dates are picked
+  const waiting = kind === 'custom' && !customReady
+
+  const { data, isPending, isError, isFetching, refetch } = useOwnerFinance(!waiting, range)
+
+  const sub = (all) => {
+    if (kind === 'all') return all
+    if (preset) return preset.label
+    return customReady ? `${shortDate(day(custom.from))} to ${shortDate(day(custom.to))}` : ''
+  }
+
+  let body
+  if (waiting) {
+    body = null
+  } else if (isError) {
+    body = (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4 text-sm">
+        <span className="text-muted">We couldn't load the money totals.</span>
+        <button type="button" onClick={() => refetch()} className="cursor-pointer font-semibold text-accent hover:underline">
+          Try again
+        </button>
+      </div>
+    )
+  } else if (isPending) {
+    body = (
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4" aria-busy="true" aria-label="Loading money totals">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-32" />
+        ))}
+      </div>
+    )
+  } else {
+    body = (
+      <div className={`grid gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 ${isFetching ? 'opacity-60' : ''}`} aria-busy={isFetching}>
+        <StatCard icon="trend" label="Revenue" value={data.revenue} format={money} sub={sub('All Final Booking Amounts')} delay={0} />
+        <StatCard icon="music" label="Total made on stage" value={data.totalMadeOnStage} format={money} sub={sub('All completed events')} delay={60} />
+        <StatCard icon="card" label="All disbursements" value={data.totalDisbursements} format={money} sub={sub('Staff, sounds, logistics, contractors')} delay={120} />
+      </div>
+    )
+  }
+
+  return (
+    <section className="mb-3 sm:mb-4" aria-label="Money totals">
+      <PeriodBar kind={kind} setKind={setKind} offset={offset} setOffset={setOffset} custom={custom} setCustom={setCustom} label={preset?.label} customError={customError} />
+      {body}
+      {/* {kind !== 'all' && !waiting && <p className="mt-2 text-xs text-muted">Figures are counted by event date, so bookings without an event date only appear under All time.</p>} */}
+      {kind !== 'all' && !waiting && <p className="mt-2 text-xs text-muted">Revenue is counted by the date a booking was approved. Total made on stage and disbursements are counted by the date it was completed. Older bookings without these dates only appear under All time.</p>}
+    </section>
+  )
+}
+
 function OverviewSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading overview">
@@ -72,6 +220,7 @@ function OverviewSkeleton() {
 export default function AdminOverviewPage() {
   const { user } = useAuth()
   const { data, isPending, isError, refetch } = useOverview()
+  const { isOwner } = useRole()
 
   const first = user?.firstName || user?.fullName?.split(' ')[0] || ''
   const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
@@ -111,10 +260,12 @@ export default function AdminOverviewPage() {
         </Link>
       </PageHeader>
 
+      {isOwner && <OwnerFinanceRow />}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           icon="trend"
-          label="Revenue this month"
+          label="Booking Fee Revenue this month"
           value={d.revenueThisMonth}
           format={money}
           sub={`${money(d.totalRevenue)} all time`}

@@ -18,7 +18,7 @@ const NAV = [
   { to: '/admin/team', label: 'Team', icon: 'users' },
 ]
 
-const TITLES = { '/admin': 'Overview', '/admin/bookings': 'Bookings', '/admin/orders': 'Order', '/admin/payments': 'Payments', '/admin/media': 'Media', '/admin/messages': 'Messages', '/admin/team': 'Team' }
+const TITLES = { '/admin': 'Overview', '/admin/bookings': 'Bookings', '/admin/orders': 'Order', '/admin/payments': 'Payments', '/admin/media': 'Media', '/admin/messages': 'Messages', '/admin/team': 'Team', '/admin/profile': 'My profile' }
 
 const STORAGE_KEY = 'tg.admin.sidebar'
 const readCollapsed = () => {
@@ -120,15 +120,25 @@ function SidebarContent({ collapsed, onNavigate, onToggle, onClose, badges }) {
       </nav>
 
       <div className="space-y-2 border-t border-line pt-4">
-        <div className={`flex items-center gap-3 rounded-2xl p-2 ${collapsed ? 'justify-center' : ''}`}>
+        {/* Your picture and name open your profile */}
+        <NavLink
+          to="/admin/profile"
+          onClick={onNavigate}
+          title={collapsed ? 'My profile' : undefined}
+          aria-label={`My profile, ${user?.fullName ?? ''}`.trim()}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-2xl p-2 transition hover:bg-fg/5 ${collapsed ? 'justify-center' : ''} ${isActive ? 'bg-brand-500/15' : ''}`
+          }
+        >
           <UserAvatar name={user?.fullName} src={user?.profilePictureUrl} />
           {!collapsed && (
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{user?.fullName}</p>
               <p className="text-xs text-muted">{label}</p>
             </div>
           )}
-        </div>
+          {!collapsed && <AIcon name="right" className="h-4 w-4 shrink-0 text-muted" />}
+        </NavLink>
 
         <Link
           to="/"

@@ -3,6 +3,8 @@ import apiClient, { unwrap } from '../../../services/apiClient'
 // Every admin path in one place. Case does not matter to ASP.NET routing.
 const P = {
   overview: '/api/admin/overview',
+  ownerFinance: '/api/admin/overview/finance',
+  profile: '/api/admin/profile',
   bookings: '/api/admin/bookings',
   messages: '/api/admin/messages',
   unread: '/api/admin/messages/unread-count',
@@ -26,33 +28,12 @@ const P = {
 // Writes are not silent, so the GG loader blocks double clicks while they run.
 const silent = { silent: true }
 
-// ---- Payments ----------------------------------------------------------------------------------------------
-const paymentParams = ({ status, search, from, to }) => ({
-  status: status || undefined,
-  search: search || undefined,
-  from: from || undefined,
-  to: to || undefined,
-})
-
-export const getPayments = async ({ page, pageSize, ...filters }) =>
-  unwrap(await apiClient.get(P.payments, { ...silent, params: { ...paymentParams(filters), page, pageSize } }))
-
-export const getPaymentSummary = async () => unwrap(await apiClient.get(P.paymentSummary, silent))
-
-// Downloads the CSV for the current filters. Sent with the access token, so it goes through apiClient.
-export const exportPayments = async (filters) => {
-  const res = await apiClient.get(P.paymentExport, { params: paymentParams(filters), responseType: 'blob' })
-  const url = URL.createObjectURL(res.data)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `payments-${new Date().toISOString().slice(0, 10)}.csv`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export const getOverview = async () => unwrap(await apiClient.get(P.overview, silent))
+
+// Owner only: the three money totals on the overview (the backend refuses everyone else)
+// from/to are yyyy-mm-dd and both optional (none = all time). Dates belong to the event date.
+export const getOwnerFinance = async ({ from, to } = {}) =>
+  unwrap(await apiClient.get(P.ownerFinance, { ...silent, params: { from, to } }))
 
 export const getBookings = async ({ status, isPaid, search, page, pageSize }) =>
   unwrap(
@@ -93,16 +74,53 @@ export const getRoles = async () => unwrap(await apiClient.get(P.roles, silent))
 
 export const createEmployee = async (values) => unwrap(await apiClient.post(P.createEmployee, values))
 
-export const updateEmployee = async ({ email, firstName, lastName, phoneNumber, position, department }) => {
-  await apiClient.put(P.updateProfile(email), { firstName, lastName, phoneNumber, position, department })
+// currentPassword is the PASSWORD OF THE PERSON MAKING THE CHANGE (never the team member's).
+// role is optional and only the Owner may change it.
+export const updateEmployee = async ({ email, firstName, lastName, phoneNumber, position, department, role, currentPassword }) => {
+  await apiClient.put(P.updateProfile(email), {
+    firstName,
+    lastName,
+    phoneNumber,
+    position,
+    department,
+    role: role || null,
+    currentPassword,
+  })
 }
 
 export const setSuspended = async ({ userId, suspend }) => {
   await apiClient.patch(suspend ? P.suspend(userId) : P.unsuspend(userId))
 }
 
+// password is the Owner's own password. It goes in the body, never in the URL.
 export const deleteEmployee = async ({ email, password }) => {
-  await apiClient.delete(P.deleteAccount, { params: { userEmail: email, password } })
+  await apiClient.delete(P.deleteAccount, { data: { userEmail: email, password } })
+}
+
+// ---- Payments ----------------------------------------------------------------------------------------------
+const paymentParams = ({ status, search, from, to }) => ({
+  status: status || undefined,
+  search: search || undefined,
+  from: from || undefined,
+  to: to || undefined,
+})
+
+export const getPayments = async ({ page, pageSize, ...filters }) =>
+  unwrap(await apiClient.get(P.payments, { ...silent, params: { ...paymentParams(filters), page, pageSize } }))
+
+export const getPaymentSummary = async () => unwrap(await apiClient.get(P.paymentSummary, silent))
+
+// Downloads the CSV for the current filters. Sent with the access token, so it goes through apiClient.
+export const exportPayments = async (filters) => {
+  const res = await apiClient.get(P.paymentExport, { params: paymentParams(filters), responseType: 'blob' })
+  const url = URL.createObjectURL(res.data)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `payments-${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 // ---- Media (songs, gallery, owanbe) --------------------------------------------------------------------------
@@ -185,6 +203,10 @@ export const getOrder = async (id) => unwrap(await apiClient.get(orderUrl(id), s
 export const markOrderRead = async (id) => {
   await apiClient.post(`${orderUrl(id)}/read`, null, silent)
 }
+// Replies are sent from the dashboard: the backend emails the sender and keeps a copy
+export const getMessageReplies = async (id) => unwrap(await apiClient.get(`/api/admin/messages/${encodeURIComponent(id)}/replies`, silent))
+export const sendMessageReply = async ({ id, message }) =>
+  unwrap(await apiClient.post(`/api/admin/messages/${encodeURIComponent(id)}/replies`, { message }))
 
 // available: true | false. A reason is required when it is false.
 export const respondToOrder = async ({ id, available, reason }) => {
@@ -209,4 +231,14 @@ export const setExpense = async ({ orderId, category, amount }) => {
 }
 export const undoExpense = async ({ orderId, category }) => {
   await apiClient.delete(`${orderUrl(orderId)}/expenses/${encodeURIComponent(category)}`)
+}
+
+// ---- Own profile (any signed-in staff member) ----------------------------------------------------------------
+export const getProfile = async () => unwrap(await apiClient.get(P.profile, silent))
+
+// One request: the changed details, an optional new picture and optional new password.
+// currentPassword is always required; the backend checks it before it changes anything.
+export const saveProfile = async ({ fields, picture, currentPassword, newPassword }) => {
+  const body = toFormData({ ...fields, currentPassword, newPassword, picture })
+  return unwrap(await apiClient.put(P.profile, body, { timeout: 0 }))
 }

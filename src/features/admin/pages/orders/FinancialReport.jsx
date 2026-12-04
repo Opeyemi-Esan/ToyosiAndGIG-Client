@@ -151,7 +151,7 @@ function StaffRow({ p }) {
   return (
     <li className="glass rounded-2xl p-4">
       <div className="flex items-start gap-3">
-        <UserAvatar name={p.name} />
+        <UserAvatar name={p.name} src={p.profilePictureUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{p.name}</p>
           <p className="text-xs text-muted">{p.employeeCode}</p>

@@ -10,7 +10,9 @@ export const ENDPOINTS = {
   },
   account: { 
     confirmEmail: '/api/account/confirm-email', 
-    sendConfirmation: '/api/account/send-confirmation' 
+    sendConfirmation: '/api/account/send-confirmation', 
+    forgotPassword: '/api/account/forgot-password',
+    resetPassword: '/api/account/reset-password'
   },
   dashboard: { 
     summary: '/api/dashboard/summary', 

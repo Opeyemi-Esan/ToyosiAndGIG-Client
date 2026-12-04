@@ -147,7 +147,7 @@ export default function BookingPage() {
         }
       />
 
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl shadow-xl">
         {step === 'form' && !isAuthenticated && (
           <p className="mb-6 rounded-lg border border-line bg-surface p-3 text-sm text-muted">
             Booking as a guest. Have an account?{' '}
@@ -227,7 +227,7 @@ export default function BookingPage() {
             hint="JPG, PNG or WebP"
           />
 
-          <Button type="submit" size="lg" className="w-full">
+          <Button type="submit" size="lg" className="w-full cursor-pointer">
             Review my booking
           </Button>
         </form>

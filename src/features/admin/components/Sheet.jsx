@@ -9,6 +9,11 @@ export default function Sheet({ open, onClose, title, subtitle, children, footer
   const [visible, setVisible] = useState(false)
   const panel = useRef(null)
   const opener = useRef(null)
+  // Always the latest onClose, without making the effect below depend on it
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   useEffect(() => {
     if (open) {
@@ -24,18 +29,21 @@ export default function Sheet({ open, onClose, title, subtitle, children, footer
 
   useEffect(() => {
     if (!open) return undefined
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current()
     window.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const focusTimer = setTimeout(() => panel.current?.focus(), 60)
+    // Only take focus if nothing inside the panel (an autoFocus field, say) already has it
+    const focusTimer = setTimeout(() => {
+      if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
+    }, 60)
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
       clearTimeout(focusTimer)
       if (opener.current instanceof HTMLElement) opener.current.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!mounted) return null
 

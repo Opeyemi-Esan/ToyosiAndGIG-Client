@@ -23,3 +23,14 @@ export async function confirmEmail({ email, otp }) {
 export async function resendConfirmation(email) {
   await apiClient.post(ENDPOINTS.account.sendConfirmation, { email })
 }
+
+// Both return the backend's own message so the page can show it as it is
+export async function forgotPassword(email) {
+  const res = await apiClient.post(ENDPOINTS.account.forgotPassword, { email })
+  return res.data?.message
+}
+
+export async function resetPassword({ email, otp, newPassword }) {
+  const res = await apiClient.post(ENDPOINTS.account.resetPassword, { email, otp, newPassword })
+  return res.data?.message
+}

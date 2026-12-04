@@ -67,7 +67,13 @@ const apiClient = axios.create({
 let refreshPromise = null
 
 export function refreshSession() {
-  if (!USE_COOKIE_SESSION) return Promise.resolve(null)
+  //if (!USE_COOKIE_SESSION) return Promise.resolve(null)
+    if (!USE_COOKIE_SESSION) {
+    if (import.meta.env.DEV) {
+      console.warn('Session refresh is OFF. Put VITE_API_WITH_CREDENTIALS=true in .env.local, then stop and restart npm run dev.')
+    }
+    return Promise.resolve(null)
+  }
 
   if (!refreshPromise) {
     refreshPromise = axios
@@ -81,7 +87,14 @@ export function refreshSession() {
         if (session) useAuthStore.getState().setSession(session)
         return session
       })
-      .catch(() => null) // no valid refresh cookie: the caller treats this as signed out
+      //.catch(() => null) // no valid refresh cookie: the caller treats this as signed out
+            .catch((err) => {
+        // Visible in the browser console while developing, so a failing refresh is never silent
+        if (import.meta.env.DEV) {
+          console.warn('Session refresh failed:', err.response?.status ?? 'no response', err.response?.data?.message ?? err.message)
+        }
+        return null
+      })
       .finally(() => {
         refreshPromise = null
       })

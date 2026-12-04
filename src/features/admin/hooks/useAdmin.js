@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { useAuthStore } from '../../auth/store/authStore'
 import { hasRole } from '../../auth/utils/roles'
 import * as api from '../api/adminApi'
 
@@ -14,6 +15,41 @@ export function useRole() {
 
 export const useOverview = () =>
   useQuery({ queryKey: ['admin', 'overview'], queryFn: api.getOverview, staleTime: 30_000 })
+
+// Owner only. `enabled` keeps Members and Managers from calling an endpoint that would refuse them.
+export const useOwnerFinance = (enabled, range = {}) =>
+  useQuery({
+    queryKey: ['admin', 'overview', 'finance', range.from ?? null, range.to ?? null],
+    queryFn: () => api.getOwnerFinance(range),
+    enabled,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData, // the old figures stay up while the new period loads
+  })
+
+export const useAdminProfile = () => useQuery({ queryKey: ['admin', 'profile'], queryFn: api.getProfile })
+
+// Saves the profile, then keeps the signed-in user (sidebar name and picture) in step with it
+export function useSaveProfile() {
+  const qc = useQueryClient()
+  const setUser = useAuthStore((s) => s.setUser)
+  return useMutation({
+    mutationFn: api.saveProfile,
+    onSuccess: (saved) => {
+      qc.setQueryData(['admin', 'profile'], saved)
+      const u = useAuthStore.getState().user
+      if (u && saved) {
+        setUser({
+          ...u,
+          firstName: saved.firstName,
+          lastName: saved.lastName,
+          fullName: `${saved.firstName ?? ''} ${saved.lastName ?? ''}`.trim(),
+          phoneNumber: saved.phoneNumber,
+          profilePictureUrl: saved.profilePictureUrl,
+        })
+      }
+    },
+  })
+}
 
 export const useAdminBookings = (params) =>
   useQuery({ queryKey: ['admin', 'bookings', params], queryFn: () => api.getBookings(params), placeholderData: keepPreviousData })
@@ -54,6 +90,19 @@ function useAdminMutation(fn, invalidate) {
   })
 }
 
+export const useMarkRead = () => useAdminMutation(api.markMessageRead, [['messages'], ['unread'], ['overview']])
+export const useMessageReplies = (id) =>
+  useQuery({ queryKey: ['admin', 'messages', 'replies', id], queryFn: () => api.getMessageReplies(id), enabled: Boolean(id), refetchInterval: 60_000 })
+
+// After a reply the list refreshes too (the message becomes read and shows "Replied")
+export const useSendReply = () => useAdminMutation(api.sendMessageReply, [['messages'], ['unread'], ['overview']])
+export const useSetBookingStatus = () => useAdminMutation(api.setBookingStatus, [['bookings'], ['overview']])
+export const useDeleteBooking = () => useAdminMutation(api.deleteBooking, [['bookings'], ['overview']])
+export const useCreateEmployee = () => useAdminMutation(api.createEmployee, [['employees'], ['overview']])
+export const useUpdateEmployee = () => useAdminMutation(api.updateEmployee, [['employees'], ['employee']])
+export const useSetSuspended = () => useAdminMutation(api.setSuspended, [['employees'], ['employee'], ['overview']])
+export const useDeleteEmployee = () => useAdminMutation(api.deleteEmployee, [['employees'], ['employee'], ['overview']])
+
 // ---- Media -------------------------------------------------------------------------------------------------------
 export const useAdminSongs = () => useQuery({ queryKey: ['admin', 'songs'], queryFn: api.getSongs })
 
@@ -78,6 +127,9 @@ function useMediaMutation(kind, fn) {
   })
 }
 
+export const useSaveMedia = (kind) => useMediaMutation(kind, (vars) => api.saveMedia(kind, vars))
+export const useDeleteMedia = (kind) => useMediaMutation(kind, (vars) => api.deleteMedia(kind, vars))
+
 // ---- Orders (availability) and event payouts -----------------------------------------------------------------
 export const useOrders = (scope) =>
   useQuery({ queryKey: ['admin', 'orders', 'list', scope], queryFn: () => api.getOrders(scope), placeholderData: keepPreviousData })
@@ -97,20 +149,10 @@ export const useFinancialReport = (id, enabled) =>
   useQuery({ queryKey: ['admin', 'orders', 'report', id], queryFn: () => api.getReport(id), enabled: Boolean(id) && enabled })
 
 // Everything under 'orders' (the report, the list and the detail all show these numbers)
-const REPORT_KEYS = [['orders']]
+// (the Owner's overview totals include these figures too)
+const REPORT_KEYS = [['orders'], ['overview']]
 export const useSetAttendance = () => useAdminMutation(api.setAttendance, REPORT_KEYS)
 export const useMarkPaid = () => useAdminMutation(api.markPaid, REPORT_KEYS)
 export const useUndoPaid = () => useAdminMutation(api.undoPaid, REPORT_KEYS)
 export const useSetExpense = () => useAdminMutation(api.setExpense, REPORT_KEYS)
 export const useUndoExpense = () => useAdminMutation(api.undoExpense, REPORT_KEYS)
-
-export const useSaveMedia = (kind) => useMediaMutation(kind, (vars) => api.saveMedia(kind, vars))
-export const useDeleteMedia = (kind) => useMediaMutation(kind, (vars) => api.deleteMedia(kind, vars))
-
-export const useMarkRead = () => useAdminMutation(api.markMessageRead, [['messages'], ['unread'], ['overview']])
-export const useSetBookingStatus = () => useAdminMutation(api.setBookingStatus, [['bookings'], ['overview']])
-export const useDeleteBooking = () => useAdminMutation(api.deleteBooking, [['bookings'], ['overview']])
-export const useCreateEmployee = () => useAdminMutation(api.createEmployee, [['employees'], ['overview']])
-export const useUpdateEmployee = () => useAdminMutation(api.updateEmployee, [['employees'], ['employee']])
-export const useSetSuspended = () => useAdminMutation(api.setSuspended, [['employees'], ['employee'], ['overview']])
-export const useDeleteEmployee = () => useAdminMutation(api.deleteEmployee, [['employees'], ['employee'], ['overview']])
